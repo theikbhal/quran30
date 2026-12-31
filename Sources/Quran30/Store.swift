@@ -24,6 +24,13 @@ struct Entry: Codable { let juz: Int; let date: Date }
     @Published var message = ""
     @AppStorage("weekly") var weekly = false
 
+    @Published var time = UserDefaults.standard.dictionary(forKey: "time") as? [String: Int] ?? [:]
+    @Published var themeName = UserDefaults.standard.string(forKey: "theme") ?? "Emerald" {
+        didSet { UserDefaults.standard.set(themeName, forKey: "theme") }
+    }
+    @Published var owned = UserDefaults.standard.stringArray(forKey: "owned") ?? [] {
+        didSet { UserDefaults.standard.set(owned, forKey: "owned") }
+    }
     private let player = AVPlayer()
     private var observer: NSObjectProtocol?
     private var heard = Set<Int>()
@@ -33,6 +40,17 @@ struct Entry: Codable { let juz: Int; let date: Date }
         if let d = UserDefaults.standard.data(forKey: "log"),
            let l = try? JSONDecoder().decode([Entry].self, from: d) { log = l }
         juz = nextJuz
+        Task { [weak self] in
+            while self != nil {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                self?.tick()
+            }
+        }
+    }
+    private func tick() {
+        guard player.timeControlStatus == .playing else { return }
+        time[dayKey(Date()), default: 0] += 1
+        UserDefaults.standard.set(time, forKey: "time")
     }
     private func save() {
         UserDefaults.standard.set(try? JSONEncoder().encode(log), forKey: "log")

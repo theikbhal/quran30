@@ -6,13 +6,13 @@ import SwiftUI
         WindowGroup {
             ContentView().environmentObject(store)
                 .frame(minWidth: 760, minHeight: 540)
-                .tint(Color(red: 0.05, green: 0.45, blue: 0.35))
         }
     }
 }
 
 struct ContentView: View {
     @EnvironmentObject var s: Store
+    @State private var page = 0
     var body: some View {
         NavigationSplitView {
             List(1...30, id: \.self) { j in
@@ -26,6 +26,10 @@ struct ContentView: View {
             }
         } detail: {
             VStack(spacing: 14) {
+                Picker("View", selection: $page) {
+                    Text("Listen").tag(0); Text("Progress and rewards").tag(1)
+                }.pickerStyle(.segmented).labelsHidden()
+                if page == 1 { ProgressPage() } else {
                 HStack(spacing: 32) {
                     stat("Day streak", s.streak(.day, need: 1))
                     stat("Week streak", s.streak(.weekOfYear, need: 7))
@@ -51,8 +55,11 @@ struct ContentView: View {
                     Button("Mark para \(s.juz) done") { s.markDone() }
                     Button("Undo last") { s.undo() }
                 }.disabled(s.ayahs.isEmpty)
+                }
             }.padding(20)
+            .background(s.theme.back)
         }
+        .tint(s.theme.tint).preferredColorScheme(s.theme.scheme)
         .task { await s.load(s.juz) }
     }
 
